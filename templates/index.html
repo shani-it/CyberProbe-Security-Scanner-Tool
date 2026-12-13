@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberProbe | Automated Security Scanner & Risk Reporting Platform</title>
+    <style>
+        body { background-color: #090d16; color: #e2e8f0; font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; padding: 30px; }
+        .container { max-width: 1120px; margin: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 18px; margin-bottom: 25px; }
+        .brand-wrap h1 { color: #38bdf8; margin: 0; font-size: 26px; letter-spacing: 0.5px; }
+        .brand-wrap p { color: #94a3b8; margin: 4px 0 0 0; font-size: 13px; }
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+        .status-badge { background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .btn-export { background: #1e293b; color: #38bdf8; border: 1px solid #334155; padding: 7px 14px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
+        .btn-export:hover { background: #334155; color: #fff; }
+        
+        .search-box { background: #111827; padding: 18px; border-radius: 10px; border: 1px solid #1f2937; display: flex; gap: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+        input[type="text"] { flex: 1; padding: 13px 16px; background: #090d16; border: 1px solid #334155; color: #fff; border-radius: 6px; font-size: 15px; outline: none; }
+        input[type="text"]:focus { border-color: #38bdf8; }
+        .btn-scan { background: #10b981; color: #052e16; font-weight: bold; border: none; padding: 13px 28px; border-radius: 6px; cursor: pointer; font-size: 15px; transition: 0.2s; }
+        .btn-scan:hover { background: #059669; color: #fff; }
+        
+        .section-title { color: #38bdf8; margin-top: 32px; margin-bottom: 12px; font-size: 17px; border-left: 4px solid #38bdf8; padding-left: 10px; }
+        .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 22px; }
+        .card { background: #111827; padding: 16px; border-radius: 8px; border: 1px solid #1f2937; }
+        .card h3 { margin: 0 0 6px 0; font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.6px; }
+        .card p { margin: 0; font-size: 17px; font-weight: bold; color: #38bdf8; word-break: break-all; }
+        
+        table { width: 100%; border-collapse: collapse; background: #111827; border-radius: 8px; overflow: hidden; margin-top: 10px; border: 1px solid #1f2937; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #1f2937; font-size: 14px; }
+        th { background: #161f32; color: #94a3b8; font-size: 12px; text-transform: uppercase; }
+        
+        .risk-HIGH { background: #7f1d1d; color: #fca5a5; padding: 3px 9px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        .risk-MEDIUM { background: #78350f; color: #fcd34d; padding: 3px 9px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        .risk-LOW, .risk-SAFE { background: #064e3b; color: #6ee7b7; padding: 3px 9px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        
+        .pill { display: inline-block; background: #1e293b; color: #38bdf8; padding: 4px 10px; border-radius: 5px; margin: 3px; font-size: 12px; border: 1px solid #334155; }
+        .breach-pill { display: inline-block; background: #450a0a; color: #fca5a5; padding: 4px 10px; border-radius: 5px; margin: 3px; font-size: 12px; border: 1px solid #7f1d1d; }
+        .loading { display: none; color: #38bdf8; margin-top: 15px; font-weight: bold; }
+        a { color: #38bdf8; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        @media print {
+            body { background: #fff; color: #000; padding: 10px; }
+            .search-box, .btn-export, .status-badge { display: none; }
+            .card, table { background: #fff; border: 1px solid #ccc; }
+            th { background: #eee; color: #000; }
+            .brand-wrap h1, .section-title, .card p { color: #000; }
+        }
+    </style>
+    <script>function showLoading() { document.getElementById('loadingText').style.display = 'block'; }</script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="brand-wrap">
+                <h1>🛡️ CYBERPROBE</h1>
+                <p>Automated Security Scanner, Recon & Risk Reporting Platform</p>
+            </div>
+            <div class="header-actions">
+                {% if scan_mode %}
+                <button class="btn-export" onclick="window.print()">📄 Export PDF Report</button>
+                {% endif %}
+                <span class="status-badge">● ENGINE READY</span>
+            </div>
+        </div>
+
+        <form method="POST" class="search-box" onsubmit="showLoading()">
+            <input type="text" name="target" placeholder="Enter Target IP, Domain, URL, or Email (e.g., 192.168.100.1, testphp.vulnweb.com, user@gmail.com)" required>
+            <button type="submit" class="btn-scan">▶ START AUDIT</button>
+        </form>
+        <div id="loadingText" class="loading">⏳ Running CyberProbe Intelligence & Security Modules... Please wait...</div>
+
+        <!-- MODE 1: EMAIL OSINT ONLY -->
+        {% if scan_mode == 'EMAIL_OSINT' %}
+        <div class="summary-grid">
+            <div class="card"><h3>Target Email</h3><p style="font-size: 14px;">{{ osint.query }}</p></div>
+            <div class="card"><h3>Scan Mode</h3><p style="color: #10b981;">Email OSINT</p></div>
+            <div class="card"><h3>Breach Status</h3><p style="color: {{ '#f87171' if osint.breaches.count > 0 else '#10b981' }};">{{ 'LEAKED' if osint.breaches.count > 0 else 'CLEAN' }}</p></div>
+            <div class="card"><h3>Timestamp</h3><p style="font-size: 14px;">{{ scan_time }}</p></div>
+        </div>
+
+        <h2 class="section-title">Email Footprint, Breach Exposure & Mail Security ({{ osint.query }})</h2>
+        <table>
+            <thead><tr><th>Intelligence Source</th><th>Findings</th><th>Status</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td><strong>Data Breach Exposure</strong></td>
+                    <td>
+                        {{ osint.breaches.status }}
+                        {% if osint.breaches.list %}
+                            <div style="margin-top: 6px;">
+                            {% for b in osint.breaches.list %}
+                                <span class="breach-pill">⚠️ {{ b }}</span>
+                            {% endfor %}
+                            </div>
+                        {% endif %}
+                    </td>
+                    <td><span class="risk-{{ osint.breaches.risk }}">{{ 'LEAKED' if osint.breaches.count > 0 else 'CLEAN' }}</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Gravatar Public Profile</strong></td>
+                    <td>
+                        {% if osint.gravatar.found %}
+                            <img src="{{ osint.gravatar.avatar }}" style="width:28px; height:28px; border-radius:50%; vertical-align:middle; margin-right:8px;">
+                            <strong>{{ osint.gravatar.name }}</strong> (<a href="{{ osint.gravatar.url }}" target="_blank">View Profile</a>)
+                        {% else %}
+                            No public Gravatar profile linked
+                        {% endif %}
+                    </td>
+                    <td><span class="risk-{{ 'MEDIUM' if osint.gravatar.found else 'LOW' }}">{{ 'FOUND' if osint.gravatar.found else 'NONE' }}</span></td>
+                </tr>
+                <tr>
+                    <td><strong>GitHub Developer Account</strong></td>
+                    <td>
+                        {% if osint.github.found %}
+                            Username: <strong>{{ osint.github.username }}</strong> (<a href="{{ osint.github.url }}" target="_blank">Open GitHub Profile</a>)
+                        {% else %}
+                            No public GitHub account linked to this email
+                        {% endif %}
+                    </td>
+                    <td><span class="risk-{{ 'MEDIUM' if osint.github.found else 'LOW' }}">{{ 'FOUND' if osint.github.found else 'NONE' }}</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Mail Servers (MX Records)</strong></td>
+                    <td>{{ osint.mx_records | join(', ') }}</td>
+                    <td><span class="risk-LOW">DNS</span></td>
+                </tr>
+                <tr>
+                    <td><strong>SPF Anti-Spoofing Policy</strong></td>
+                    <td><code>{{ osint.spf_record }}</code></td>
+                    <td><span class="risk-{{ 'SAFE' if 'Missing' not in osint.spf_record else 'HIGH' }}">{{ 'ACTIVE' if 'Missing' not in osint.spf_record else 'MISSING' }}</span></td>
+                </tr>
+                <tr>
+                    <td><strong>DMARC Policy</strong></td>
+                    <td><code>{{ osint.dmarc_record }}</code></td>
+                    <td><span class="risk-{{ 'SAFE' if 'Missing' not in osint.dmarc_record else 'HIGH' }}">{{ 'ACTIVE' if 'Missing' not in osint.dmarc_record else 'MISSING' }}</span></td>
+                </tr>
+            </tbody>
+        </table>
+        {% endif %}
+
+        <!-- MODE 2: NETWORK & WEB SECURITY AUDIT -->
+        {% if scan_mode == 'NETWORK_WEB' %}
+        <div class="summary-grid">
+            <div class="card"><h3>Target Host</h3><p>{{ host_info.target }}</p></div>
+            <div class="card"><h3>Host Status</h3><p style="color: #10b981;">{{ host_info.state }}</p></div>
+            <div class="card"><h3>Open Ports</h3><p>{{ results|length }} Ports</p></div>
+            <div class="card"><h3>Server Banner</h3><p style="font-size: 14px;">{{ web_audit.server }}</p></div>
+        </div>
+
+        <h2 class="section-title">1. Network & Port Reconnaissance</h2>
+        {% if results %}
+        <table>
+            <thead><tr><th>Port</th><th>Service</th><th>State</th><th>Version / Banner</th><th>Severity</th></tr></thead>
+            <tbody>
+                {% for row in results %}
+                <tr>
+                    <td><strong>{{ row.port }}</strong></td>
+                    <td>{{ row.service }}</td>
+                    <td style="color: #10b981;">{{ row.state }}</td>
+                    <td>{{ row.version }}</td>
+                    <td><span class="risk-{{ row.risk }}">{{ row.risk }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="card"><p style="font-size: 14px; color: #94a3b8;">No open ports found on target.</p></div>
+        {% endif %}
+
+        <h2 class="section-title">2. Web Security & HTTP Header Audit ({{ web_audit.url }})</h2>
+        {% if web_audit.error %}
+        <div class="card"><p style="font-size: 14px; color: #fca5a5;">{{ web_audit.error }}</p></div>
+        {% else %}
+        <table>
+            <thead><tr><th>Security Control</th><th>Status</th><th>Vulnerability Impact</th><th>Severity</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td><strong>HTTPS / SSL Encryption</strong></td>
+                    <td>{{ "ENABLED" if web_audit.https else "NOT ENFORCED" }}</td>
+                    <td>{{ "Traffic is encrypted" if web_audit.https else "Plaintext HTTP detected (Credential sniffing risk)" }}</td>
+                    <td><span class="risk-{{ 'SAFE' if web_audit.https else 'HIGH' }}">{{ "SAFE" if web_audit.https else "HIGH" }}</span></td>
+                </tr>
+                {% for h in web_audit.headers %}
+                <tr>
+                    <td><strong>{{ h.name }}</strong></td>
+                    <td style="color: {{ '#10b981' if h.status == 'PRESENT' else '#f87171' }};">{{ h.status }}</td>
+                    <td>{{ h.desc }}</td>
+                    <td><span class="risk-{{ h.risk }}">{{ h.risk }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        <h2 class="section-title">3. Domain Recon & Public Email Exposure ({{ osint.domain }})</h2>
+        <table>
+            <thead><tr><th>Intelligence Source</th><th>Findings</th><th>Status</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td><strong>Mail Servers (MX Records)</strong></td>
+                    <td>{{ osint.mx_records | join(', ') }}</td>
+                    <td><span class="risk-LOW">DNS</span></td>
+                </tr>
+                <tr>
+                    <td><strong>SPF Anti-Spoofing Policy</strong></td>
+                    <td><code>{{ osint.spf_record }}</code></td>
+                    <td><span class="risk-{{ 'SAFE' if 'Missing' not in osint.spf_record else 'HIGH' }}">{{ 'ACTIVE' if 'Missing' not in osint.spf_record else 'MISSING' }}</span></td>
+                </tr>
+                <tr>
+                    <td><strong>DMARC Policy</strong></td>
+                    <td><code>{{ osint.dmarc_record }}</code></td>
+                    <td><span class="risk-{{ 'SAFE' if 'Missing' not in osint.dmarc_record else 'HIGH' }}">{{ 'ACTIVE' if 'Missing' not in osint.dmarc_record else 'MISSING' }}</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Public Emails on Webpage</strong></td>
+                    <td colspan="2">
+                        {% if web_audit.exposed_emails %}
+                            {% for em in web_audit.exposed_emails %}
+                                <span class="pill">📧 {{ em }}</span>
+                            {% endfor %}
+                        {% else %}
+                            <span style="color: #94a3b8;">No public email addresses exposed on homepage.</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+</body>
+</html>
